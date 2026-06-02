@@ -1,0 +1,74 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String       @id @default(uuid())
+  email     String       @unique
+  password  String
+  name      String?
+  logs      WorkoutLog[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model Exercise {
+  id            String       @id @default(uuid())
+  name          String       @unique
+  category      String       // "Mix", "Push", "Pull", "Legs"
+  description   String?
+  logs          WorkoutLog[]
+  createdAt     DateTime     @default(now())
+}
+
+model WorkoutDayPlan {
+  id          String    @id @default(uuid())
+  dateString  String    @unique // Format: YYYY-MM-DD
+  workoutType String    // "Mix", "Push", "Pull", "Legs", "Rest"
+  exercises   Json      // JSON Array of exercise names/IDs in order
+}
+
+model WorkoutLog {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exerciseId  String
+  exercise    Exercise  @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  dateString  String    // Format: YYYY-MM-DD
+  createdAt   DateTime  @default(now())
+  sets        SetLog[]
+
+  @@unique([userId, exerciseId, dateString])
+}
+
+model SetLog {
+  id           String     @id @default(uuid())
+  workoutLogId String
+  workoutLog   WorkoutLog @relation(fields: [workoutLogId], references: [id], onDelete: Cascade)
+  setNumber    Int        // 1, 2, 3...
+  weight       Float      // Weight in kg or lbs
+  reps         Int        // Reps completed
+  completed    Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+}
+
+model AiSuggestion {
+  id            String   @id @default(uuid())
+  userId        String
+  exerciseId    String
+  suggestedDate String   // Date this suggestion is for (YYYY-MM-DD)
+  weight        Float    // Recommended weight
+  reps          Int      // Recommended reps
+  sets          Int      // Recommended sets
+  reasoning     String   // Explanation/tips from AI
+  createdAt     DateTime @default(now())
+
+  @@unique([userId, exerciseId, suggestedDate])
+}
